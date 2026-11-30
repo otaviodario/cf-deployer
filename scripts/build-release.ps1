@@ -37,9 +37,11 @@ function copy_release_stage([string]$src_dir, [string]$dst_dir) {
         "gui\main-window.xaml",
         "gui\installer-window.xaml",
         "gui\i18n.json",
+        "gui\version.json",
         "scripts\build-exe.ps1",
         "scripts\cf-bridge.mjs",
-        "scripts\instalar.ps1"
+        "scripts\instalar.ps1",
+        "scripts\desinstalar.ps1"
     )
 
     foreach ($rel_file in $required_files) {

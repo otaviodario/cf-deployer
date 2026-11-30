@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Cloudflare Deployer"
+        Title="CF Deployer"
         Height="770" Width="1180"
         MinHeight="650" MinWidth="960"
         WindowStartupLocation="CenterScreen"
@@ -9,7 +9,88 @@
         FontFamily="Segoe UI">
 
     <Window.Resources>
-        <!-- Botão Primário (Laranja Cloudflare) -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="MinWidth" Value="8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="#121317">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Margin="1">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="thumbBorder" Background="#2E323C" CornerRadius="4"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="thumbBorder" Property="Background" Value="#F38020"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="thumbBorder" Property="Background" Value="#FF953E"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Width" Value="Auto"/>
+                    <Setter Property="MinWidth" Value="0"/>
+                    <Setter Property="Height" Value="8"/>
+                    <Setter Property="MinHeight" Value="8"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ScrollBar">
+                                <Grid Background="#121317">
+                                    <Track x:Name="PART_Track" IsDirectionReversed="False">
+                                        <Track.DecreaseRepeatButton>
+                                            <RepeatButton Command="ScrollBar.PageLeftCommand" Opacity="0" Focusable="False"/>
+                                        </Track.DecreaseRepeatButton>
+                                        <Track.Thumb>
+                                            <Thumb Margin="1">
+                                                <Thumb.Template>
+                                                    <ControlTemplate TargetType="Thumb">
+                                                        <Border x:Name="thumbBorder" Background="#2E323C" CornerRadius="4"/>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="thumbBorder" Property="Background" Value="#F38020"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsDragging" Value="True">
+                                                                <Setter TargetName="thumbBorder" Property="Background" Value="#FF953E"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Thumb.Template>
+                                            </Thumb>
+                                        </Track.Thumb>
+                                        <Track.IncreaseRepeatButton>
+                                            <RepeatButton Command="ScrollBar.PageRightCommand" Opacity="0" Focusable="False"/>
+                                        </Track.IncreaseRepeatButton>
+                                    </Track>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="PrimaryBtn" TargetType="Button">
             <Setter Property="Background" Value="#F38020"/>
             <Setter Property="Foreground" Value="#140D08"/>
@@ -37,7 +118,6 @@
             </Setter>
         </Style>
 
-        <!-- Botão Secundário Escuro -->
         <Style x:Key="SecondaryBtn" TargetType="Button">
             <Setter Property="Background" Value="#1B1D22"/>
             <Setter Property="Foreground" Value="#E6E8EC"/>
@@ -67,7 +147,6 @@
             </Setter>
         </Style>
 
-        <!-- Botão Segmentado de Idioma (Estilo WinForge) -->
         <Style x:Key="LangPillBtn" TargetType="Button">
             <Setter Property="Background" Value="#14161A"/>
             <Setter Property="Foreground" Value="#B4B8C0"/>
@@ -96,7 +175,6 @@
             </Setter>
         </Style>
 
-        <!-- Botão do Menu Lateral -->
         <Style x:Key="NavBtn" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#9CA1AB"/>
@@ -124,7 +202,6 @@
             </Setter>
         </Style>
 
-        <!-- Botão de Atalho/Card Clicável na tela Sobre -->
         <Style x:Key="RowActionBtn" TargetType="Button">
             <Setter Property="Background" Value="#16181D"/>
             <Setter Property="BorderBrush" Value="#272A32"/>
@@ -151,7 +228,6 @@
             </Setter>
         </Style>
 
-        <!-- ComboBox Dark -->
         <Style x:Key="DarkCombo" TargetType="ComboBox">
             <Setter Property="Background" Value="#131519"/>
             <Setter Property="Foreground" Value="#F0F1F3"/>
@@ -223,7 +299,6 @@
             </Setter>
         </Style>
 
-        <!-- TextBox Dark -->
         <Style x:Key="DarkTextBox" TargetType="TextBox">
             <Setter Property="Background" Value="#131519"/>
             <Setter Property="Foreground" Value="#F0F1F3"/>
@@ -251,10 +326,8 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- ==================== SIDEBAR ==================== -->
         <Border Grid.Column="0" Background="#141518" BorderBrush="#23262E" BorderThickness="0,0,1,0">
             <DockPanel Margin="14,18,14,14">
-                <!-- Logo / Título -->
                 <StackPanel DockPanel.Dock="Top" Margin="4,0,4,20">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Grid Width="34" Height="34" Margin="0,0,10,0" VerticalAlignment="Center">
@@ -269,7 +342,6 @@
                     <TextBlock x:Name="TxtAppTagline" Text="Deployer Universal Cloudflare" FontSize="11.5" Foreground="#868C96" Margin="44,2,0,0"/>
                 </StackPanel>
 
-                <!-- Rodapé da Sidebar (Status + Botão Sobre igual WinForge) -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                     <Border Background="#0F1012" BorderBrush="#252830" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
                         <StackPanel>
@@ -294,7 +366,6 @@
                     </Button>
                 </StackPanel>
 
-                <!-- Navegação -->
                 <StackPanel DockPanel.Dock="Top">
                     <TextBlock x:Name="TxtNavSectionPanel" Text="Painel" FontSize="11" FontWeight="SemiBold" Foreground="#6C727D" Margin="10,4,0,6"/>
                     <Button x:Name="BtnNavHome" Style="{StaticResource NavBtn}" Content="🏠   Início"/>
@@ -306,7 +377,6 @@
             </DockPanel>
         </Border>
 
-        <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
         <Grid Grid.Column="1" Margin="28,22,28,18">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
@@ -315,11 +385,9 @@
 
             <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="0,0,6,14">
                 <Grid>
-                    <!-- ===== VIEW 1: INÍCIO ===== -->
                     <StackPanel x:Name="ViewHome" Visibility="Visible">
                         <TextBlock x:Name="TxtHomeTitle" Text="Início" FontSize="26" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,16"/>
 
-                        <!-- Hero Banner Dark + Laranja Cloudflare -->
                         <Border BorderBrush="#492B16" BorderThickness="1" CornerRadius="10" Padding="24,20" Margin="0,0,0,18">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -366,7 +434,6 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <!-- Card 1: Conta Ativa -->
                             <Border Grid.Column="0" Background="#16181D" BorderBrush="#262A32" BorderThickness="1" CornerRadius="10" Padding="18">
                                 <StackPanel>
                                     <TextBlock x:Name="TxtCardActiveAccount" Text="Conta Ativa" FontSize="12.5" Foreground="#9399A4" Margin="0,0,0,8"/>
@@ -375,7 +442,6 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- Card 2: Pages -->
                             <Border Grid.Column="2" Background="#16181D" BorderBrush="#262A32" BorderThickness="1" CornerRadius="10" Padding="18">
                                 <StackPanel>
                                     <TextBlock x:Name="TxtCardPagesTitle" Text="Cloudflare Pages (Frontend)" FontSize="12.5" Foreground="#9399A4" Margin="0,0,0,6"/>
@@ -385,7 +451,6 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- Card 3: Workers -->
                             <Border Grid.Column="4" Background="#16181D" BorderBrush="#262A32" BorderThickness="1" CornerRadius="10" Padding="18">
                                 <StackPanel>
                                     <TextBlock x:Name="TxtCardWorkersTitle" Text="Cloudflare Workers (Backend)" FontSize="12.5" Foreground="#9399A4" Margin="0,0,0,6"/>
@@ -412,7 +477,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- ===== VIEW 2: CLOUDFLARE PAGES ===== -->
                     <StackPanel x:Name="ViewPages" Visibility="Collapsed">
                         <TextBlock x:Name="TxtPagesTitle" Text="Cloudflare Pages (Frontend)" FontSize="26" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,6"/>
                         <TextBlock x:Name="TxtPagesSubtitle" Text="Arraste uma pasta ou arquivo .ZIP e selecione o projeto de destino." FontSize="13" Foreground="#9399A4" Margin="0,0,0,18"/>
@@ -455,7 +519,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- ===== VIEW 3: CLOUDFLARE WORKER ===== -->
                     <StackPanel x:Name="ViewWorker" Visibility="Collapsed">
                         <TextBlock x:Name="TxtWorkerTitle" Text="Cloudflare Worker (Backend)" FontSize="26" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,6"/>
                         <TextBlock x:Name="TxtWorkerSubtitle" Text="Envie um script (.js, .ts ou .txt) preservando automaticamente KV, D1, R2 e Secrets." FontSize="13" Foreground="#9399A4" Margin="0,0,0,18"/>
@@ -496,24 +559,10 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- Logo / Título -->
-                <StackPanel DockPanel.Dock="Top" Margin="4,0,4,20">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Grid Width="34" Height="34" Margin="0,0,10,0" VerticalAlignment="Center">
-                            <Border x:Name="SidebarLogoFallback" CornerRadius="7" Background="#2C1B0E" BorderBrush="#F38020" BorderThickness="1.2">
-                                <TextBlock Text="☁" FontSize="16" Foreground="#F38020" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <Image x:Name="SidebarLogoImg" Width="34" Height="34" Stretch="Uniform"
-                                   RenderOptions.BitmapScalingMode="HighQuality"/>
-                        </Grid>
-                        <TextBlock x:Name="TxtBrandName" Text="CloudForge" FontSize="19" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <TextBloa<!-- ===== VIEW 4: SOBRE & IDIOMA (IGUAL AO WINFORGE) ===== -->
                     <StackPanel x:Name="ViewAbout" Visibility="Collapsed">
                         <TextBlock x:Name="TxtAboutTitle" Text="Sobre o CF Deployer" FontSize="26" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,6"/>
                         <TextBlock x:Name="TxtAboutSubtitle" Text="Versão, idioma e preferências do CF Deployer." FontSize="13" Foreground="#9399A4" Margin="0,0,0,18"/>
 
-                        <!-- Card Informações -->
                         <Border Background="#16181D" BorderBrush="#262A32" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -527,7 +576,7 @@
                                 </Grid.RowDefinitions>
 
                                 <TextBlock x:Name="TxtAboutVerLabel" Grid.Row="0" Grid.Column="0" Text="Versão" FontSize="13" Foreground="#8E94A0" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Row="0" Grid.Column="1" Text="1.1 (Open Source · MIT License)" FontSize="13" Foreground="#F0F1F3" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtAboutVerValue" Grid.Row="0" Grid.Column="1" Text="1.0.1 (Open Source · MIT License)" FontSize="13" Foreground="#F0F1F3" VerticalAlignment="Center"/>
 
                                 <TextBlock x:Name="TxtAboutEngineLabel" Grid.Row="1" Grid.Column="0" Text="Motor" FontSize="13" Foreground="#8E94A0" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="PowerShell WPF + Node.js + Wrangler" FontSize="13" Foreground="#F0F1F3" VerticalAlignment="Center"/>
@@ -537,7 +586,6 @@
                             </Grid>
                         </Border>
 
-                        <!-- Card Idioma (igual ao WinForge: Português | English | Español) -->
                         <Border Background="#16181D" BorderBrush="#262A32" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,18">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -629,12 +677,10 @@
                                 <TextBlock Grid.Column="1" Text="⊞" FontSize="15" Foreground="#F38020" VerticalAlignment="Center"/>
                             </Grid>
                         </Button>
-                    </StackPanel>ck x:Name="TxtAppTagline" Text="Deployer Universal Cloudflare" FontSize="11.5" Foreground="#868C96" Margin="44,2,0,0"/>
-                </StackPanel>
+                    </StackPanel>
                 </Grid>
             </ScrollViewer>
 
-            <!-- ==================== CONSOLE DE LOG AO VIVO ==================== -->
             <Border Grid.Row="1" Background="#0B0C0E" BorderBrush="#23262E" BorderThickness="1" CornerRadius="8" Padding="12">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,8">

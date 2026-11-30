@@ -14,22 +14,32 @@ public class InstallerNativeWin {
 "@
     [void][InstallerNativeWin]::SetCurrentProcessExplicitAppUserModelID("CFDeployer.Installer.App")
 
-    $REG_INSTALL_PATH = "HKCU:\Software\CFDeployer"
+    $REG_INSTALL_PATH   = "HKCU:\Software\CFDeployer"
+    $REG_UNINSTALL_PATH = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CFDeployer"
 
     $temp_vbs = Join-Path $env:TEMP "cf_deployer_inst.vbs"
     if (Test-Path $temp_vbs) { Remove-Item $temp_vbs -Force -ErrorAction SilentlyContinue }
 
-    $scripts_dir = Split-Path -Parent $MyInvocation.MyCommand.Path
-    $source_root = Split-Path -Parent $scripts_dir
-    $xaml_path   = Join-Path $source_root "gui\installer-window.xaml"
-    $i18n_path   = Join-Path $source_root "gui\i18n.json"
-    $logo_path   = Join-Path $source_root "logo.png"
+    $scripts_dir  = Split-Path -Parent $MyInvocation.MyCommand.Path
+    $source_root  = Split-Path -Parent $scripts_dir
+    $xaml_path    = Join-Path $source_root "gui\installer-window.xaml"
+    $i18n_path    = Join-Path $source_root "gui\i18n.json"
+    $version_path = Join-Path $source_root "gui\version.json"
+    $logo_path    = Join-Path $source_root "logo.png"
 
     [string]$xaml_text = [System.IO.File]::ReadAllText($xaml_path, [System.Text.Encoding]::UTF8)
     $xml_reader  = [System.Xml.XmlReader]::Create((New-Object System.IO.StringReader($xaml_text)))
     $inst_window = [Windows.Markup.XamlReader]::Load($xml_reader)
 
     $i18n_all = ([System.IO.File]::ReadAllText($i18n_path, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+
+    $app_version = "1.0.1"
+    if (Test-Path $version_path) {
+        try {
+            $ver_obj = ([System.IO.File]::ReadAllText($version_path, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+            if (-not [string]::IsNullOrWhiteSpace($ver_obj.version)) { $app_version = [string]$ver_obj.version }
+        } catch {}
+    }
 
     $inst_window.Add_SourceInitialized({
         $hwnd = (New-Object System.Windows.Interop.WindowInteropHelper($inst_window)).Handle
@@ -299,7 +309,14 @@ public class InstallerNativeWin {
         $dlg.SelectedPath = $txt_inst_dir.Text
         if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
             $inst_state.dir_edited = $true
-            $txt_inst_dir.Text = $dlg.SelectedPath
+            $picked_dir = $dlg.SelectedPath.TrimEnd('\')
+            $slug = get_exe_slug $txt_inst_app_name.Text
+            $leaf = Split-Path -Path $picked_dir -Leaf
+            if ($leaf -ne $slug -and -not (Test-Path (Join-Path $picked_dir "app.ps1"))) {
+                $txt_inst_dir.Text = Join-Path $picked_dir $slug
+            } else {
+                $txt_inst_dir.Text = $picked_dir
+            }
         }
     })
 
@@ -331,7 +348,7 @@ public class InstallerNativeWin {
 
         $ps = [PowerShell]::Create()
         [void]$ps.AddScript({
-            param($src_root, $dst_dir, $slug, $title, $mk_desktop, $mk_start, $lang_pref, $reg_path)
+            param($src_root, $dst_dir, $slug, $title, $mk_desktop, $mk_start, $lang_pref, $reg_path, $uninst_reg_path, $ver_str)
             try {
                 $norm_src = [IO.Path]::GetFullPath($src_root).TrimEnd('\')
                 $norm_dst = [IO.Path]::GetFullPath($dst_dir).TrimEnd('\')
@@ -391,13 +408,37 @@ public class InstallerNativeWin {
                 Set-ItemProperty -Path $reg_path -Name "InstallDir" -Value $dst_dir
                 Set-ItemProperty -Path $reg_path -Name "ExeSlug" -Value $slug
                 Set-ItemProperty -Path $reg_path -Name "AppTitle" -Value $title
-                Set-ItemProperty -Path $reg_path -Name "Version" -Value "1.2"
+                Set-ItemProperty -Path $reg_path -Name "Version" -Value $ver_str
+
+                if (-not (Test-Path $uninst_reg_path)) {
+                    New-Item -Path $uninst_reg_path -Force | Out-Null
+                }
+                $uninst_script = Join-Path $dst_dir "scripts\desinstalar.ps1"
+                $uninst_cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$uninst_script`""
+                $dir_kb = 0
+                try {
+                    $sum_bytes = (Get-ChildItem -Path $dst_dir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
+                    $dir_kb = [int][Math]::Ceiling($sum_bytes / 1KB)
+                } catch {}
+
+                Set-ItemProperty -Path $uninst_reg_path -Name "DisplayName" -Value $title
+                Set-ItemProperty -Path $uninst_reg_path -Name "DisplayVersion" -Value $ver_str
+                Set-ItemProperty -Path $uninst_reg_path -Name "Publisher" -Value "Otavio Dario (Open Source)"
+                Set-ItemProperty -Path $uninst_reg_path -Name "URLInfoAbout" -Value "https://github.com/otaviodario/cf-deployer"
+                Set-ItemProperty -Path $uninst_reg_path -Name "DisplayIcon" -Value "$exe_out,0"
+                Set-ItemProperty -Path $uninst_reg_path -Name "InstallLocation" -Value $dst_dir
+                Set-ItemProperty -Path $uninst_reg_path -Name "UninstallString" -Value $uninst_cmd
+                Set-ItemProperty -Path $uninst_reg_path -Name "NoModify" -Value 1 -Type DWord
+                Set-ItemProperty -Path $uninst_reg_path -Name "NoRepair" -Value 1 -Type DWord
+                if ($dir_kb -gt 0) {
+                    Set-ItemProperty -Path $uninst_reg_path -Name "EstimatedSize" -Value $dir_kb -Type DWord
+                }
 
                 return @{ ok = $true; exe_path = $exe_out; err = "" }
             } catch {
                 return @{ ok = $false; exe_path = ""; err = $_.Exception.Message }
             }
-        }).AddArgument($source_root).AddArgument($install_dir).AddArgument($exe_slug).AddArgument($app_title).AddArgument($create_desktop).AddArgument($create_start).AddArgument($chosen_lang).AddArgument($REG_INSTALL_PATH)
+        }).AddArgument($source_root).AddArgument($install_dir).AddArgument($exe_slug).AddArgument($app_title).AddArgument($create_desktop).AddArgument($create_start).AddArgument($chosen_lang).AddArgument($REG_INSTALL_PATH).AddArgument($REG_UNINSTALL_PATH).AddArgument($app_version)
 
         $handle = $ps.BeginInvoke()
         $inst_state.active_job = @{ ps = $ps; handle = $handle }

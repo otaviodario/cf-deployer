@@ -5,6 +5,16 @@ param(
 )
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 
+trap {
+    [System.Windows.Forms.MessageBox]::Show(
+        $_.Exception.ToString(),
+        "Erro - CF Deployer",
+        [System.Windows.Forms.MessageBoxButtons]::OK,
+        [System.Windows.Forms.MessageBoxIcon]::Error
+    ) | Out-Null
+    exit 1
+}
+
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
@@ -21,6 +31,7 @@ public class NativeWin {
 $RootDir      = Split-Path -Parent $MyInvocation.MyCommand.Path
 $XamlPath     = Join-Path $RootDir "gui\main-window.xaml"
 $I18nPath     = Join-Path $RootDir "gui\i18n.json"
+$version_path = Join-Path $RootDir "gui\version.json"
 $SettingsPath = Join-Path $RootDir "settings.json"
 $BridgePath   = Join-Path $RootDir "scripts\cf-bridge.mjs"
 $LogoPath     = Join-Path $RootDir "logo.png"
@@ -30,6 +41,14 @@ $xmlReader = [System.Xml.XmlReader]::Create((New-Object System.IO.StringReader($
 $Window    = [Windows.Markup.XamlReader]::Load($xmlReader)
 
 $I18nAll = ([System.IO.File]::ReadAllText($I18nPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+
+$app_version = "1.0.1"
+if (Test-Path $version_path) {
+    try {
+        $ver_obj = ([System.IO.File]::ReadAllText($version_path, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+        if (-not [string]::IsNullOrWhiteSpace($ver_obj.version)) { $app_version = [string]$ver_obj.version }
+    } catch {}
+}
 
 $Window.Add_SourceInitialized({
     $hwnd = (New-Object System.Windows.Interop.WindowInteropHelper($Window)).Handle
@@ -181,6 +200,7 @@ $BtnDeployWorker     = Get-Ctrl "BtnDeployWorker"
 $TxtAboutTitle       = Get-Ctrl "TxtAboutTitle"
 $TxtAboutSubtitle    = Get-Ctrl "TxtAboutSubtitle"
 $TxtAboutVerLabel    = Get-Ctrl "TxtAboutVerLabel"
+$txt_about_ver_value = Get-Ctrl "TxtAboutVerValue"
 $TxtAboutEngineLabel = Get-Ctrl "TxtAboutEngineLabel"
 $TxtAboutFolderLabel = Get-Ctrl "TxtAboutFolderLabel"
 $TxtAboutFolderVal   = Get-Ctrl "TxtAboutFolderVal"
@@ -299,7 +319,7 @@ function Set-AppLanguage([string]$lang, [bool]$save = $false) {
     $BtnNavPages.Content         = $t.nav_pages
     $BtnNavWorker.Content        = $t.nav_worker
     $TxtAboutBtnTitle.Text       = $t.about_btn_title
-    $TxtAboutBtnVersion.Text     = $t.about_btn_ver
+    $TxtAboutBtnVersion.Text     = "$($t.about_ver_label) $app_version"
 
     $TxtHomeTitle.Text           = $t.home_title
     $TxtHeroAccountsLabel.Text   = $t.hero_accounts_label
@@ -341,6 +361,7 @@ function Set-AppLanguage([string]$lang, [bool]$save = $false) {
     $TxtAboutTitle.Text          = $t.about_title
     $TxtAboutSubtitle.Text       = $t.about_sub
     $TxtAboutVerLabel.Text       = $t.about_ver_label
+    if ($null -ne $txt_about_ver_value) { $txt_about_ver_value.Text = "$app_version (Open Source · MIT License)" }
     $TxtAboutEngineLabel.Text    = $t.about_engine_label
     $TxtAboutFolderLabel.Text    = $t.about_folder_label
     $TxtLangTitle.Text           = $t.lang_title
@@ -778,9 +799,18 @@ $BtnDeployWorker.Add_Click({
 })
 
 $Window.Add_Loaded({
-    Set-AppLanguage $Script:State.Language $false
-    Set-NavActive "home"
-    Update-CloudflareStatus
+    try {
+        Set-AppLanguage $Script:State.Language $false
+        Set-NavActive "home"
+        Update-CloudflareStatus
+    } catch {
+        [System.Windows.Forms.MessageBox]::Show(
+            $_.Exception.ToString(),
+            "Erro ao inicializar interface - CF Deployer",
+            [System.Windows.Forms.MessageBoxButtons]::OK,
+            [System.Windows.Forms.MessageBoxIcon]::Error
+        ) | Out-Null
+    }
 })
 
 [void]$Window.ShowDialog()
