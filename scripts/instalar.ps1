@@ -423,7 +423,7 @@ public class InstallerNativeWin {
 
                 Set-ItemProperty -Path $uninst_reg_path -Name "DisplayName" -Value $title
                 Set-ItemProperty -Path $uninst_reg_path -Name "DisplayVersion" -Value $ver_str
-                Set-ItemProperty -Path $uninst_reg_path -Name "Publisher" -Value "Otavio Dario (Open Source)"
+                Set-ItemProperty -Path $uninst_reg_path -Name "Publisher" -Value "Dario Dev Labs"
                 Set-ItemProperty -Path $uninst_reg_path -Name "URLInfoAbout" -Value "https://github.com/otaviodario/cf-deployer"
                 Set-ItemProperty -Path $uninst_reg_path -Name "DisplayIcon" -Value "$exe_out,0"
                 Set-ItemProperty -Path $uninst_reg_path -Name "InstallLocation" -Value $dst_dir
