@@ -152,7 +152,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- HEADER / PROJETO OPEN SOURCE -->
         <Border Grid.Row="0" BorderBrush="#492B16" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,16">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -182,4 +181,75 @@
                                 <TextBlock x:Name="TxtInstOpenSourceBadge" Text="Projeto Open Source · Licença MIT" FontSize="11" FontWeight="SemiBold" Foreground="#FF953E"/>
                             </Border>
                         </StackPanel>
-                    </StackPanel
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Button x:Name="BtnInstLangPt" Style="{StaticResource LangPillBtn}" Content="PT"/>
+                        <Button x:Name="BtnInstLangEn" Style="{StaticResource LangPillBtn}" Content="EN"/>
+                        <Button x:Name="BtnInstLangEs" Style="{StaticResource LangPillBtn}" Content="ES"/>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock x:Name="TxtInstSubtitle" Text="Este é um projeto de código aberto mantido no GitHub para deploy rápido de Pages e Workers na Cloudflare."
+                           FontSize="12.5" Foreground="#A5AAB5" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                <Button x:Name="BtnInstGithub" HorizontalAlignment="Left" Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <ContentPresenter/>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <TextBlock x:Name="TxtInstGithubLink" Text="Ver código-fonte no GitHub: github.com/otaviodario/cf-deployer ↗"
+                               FontSize="12.5" FontWeight="SemiBold" Foreground="#F38020" TextDecorations="Underline"/>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="1" Background="#16181D" BorderBrush="#262A32" BorderThickness="1" CornerRadius="10" Padding="20,18">
+            <StackPanel>
+                <TextBlock x:Name="TxtInstNameLabel" Text="Nome do aplicativo e do executável" FontSize="12.5" FontWeight="SemiBold" Foreground="#D4D8E0" Margin="0,0,0,6"/>
+                <TextBox x:Name="TxtInstAppName" Style="{StaticResource DarkTextBox}" Text="CF Deployer"/>
+                <TextBlock x:Name="TxtInstExePreview" Text="Será gerado: cf-deployer.exe" FontSize="11.5" Foreground="#F38020" Margin="2,5,0,16"/>
+
+                <TextBlock x:Name="TxtInstDirLabel" Text="Pasta onde os arquivos serão instalados" FontSize="12.5" FontWeight="SemiBold" Foreground="#D4D8E0" Margin="0,0,0,6"/>
+                <Grid Margin="0,0,0,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="TxtInstDir" Grid.Column="0" Style="{StaticResource DarkTextBox}"/>
+                    <Button x:Name="BtnInstBrowse" Grid.Column="2" Style="{StaticResource SecondaryBtn}" Content="📁  Procurar..."/>
+                </Grid>
+
+                <TextBlock x:Name="TxtInstShortcutsLabel" Text="Atalhos no Windows (opcional: marque ambos, apenas um ou nenhum)" FontSize="12.5" FontWeight="SemiBold" Foreground="#D4D8E0" Margin="0,0,0,8"/>
+                <Border Background="#121418" BorderBrush="#242830" BorderThickness="1" CornerRadius="8" Padding="14,10">
+                    <StackPanel>
+                        <CheckBox x:Name="ChkShortcutDesktop" Style="{StaticResource OrangeCheckBox}" IsChecked="True" Content="Criar atalho na Área de Trabalho (Desktop)"/>
+                        <CheckBox x:Name="ChkShortcutStart" Style="{StaticResource OrangeCheckBox}" IsChecked="True" Content="Criar atalho no Menu Iniciar"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Row="2" Margin="0,16,0,0">
+            <ProgressBar x:Name="InstProgressBar" Height="5" IsIndeterminate="False" Value="0" Minimum="0" Maximum="100"
+                         Background="#1B1D22" Foreground="#F38020" BorderThickness="0" Margin="0,0,0,10"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="TxtInstStatus" Grid.Column="0" Text="Pronto para instalar na pasta selecionada."
+                           FontSize="12.5" Foreground="#9CA1AB" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="BtnInstClose" Style="{StaticResource SecondaryBtn}" Content="Fechar" Margin="0,0,10,0"/>
+                    <Button x:Name="BtnInstLaunch" Style="{StaticResource PrimaryBtn}" Content="🚀  Abrir CF Deployer" Visibility="Collapsed" Margin="0,0,10,0"/>
+                    <Button x:Name="BtnInstRun" Style="{StaticResource PrimaryBtn}" Content="⬇  Instalar CF Deployer"/>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</Window>
