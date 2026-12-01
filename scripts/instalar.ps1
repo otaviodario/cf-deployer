@@ -33,12 +33,15 @@ public class InstallerNativeWin {
 
     $i18n_all = ([System.IO.File]::ReadAllText($i18n_path, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
 
-    $app_version = "1.0.1"
+    $app_version = ""
     if (Test-Path $version_path) {
         try {
             $ver_obj = ([System.IO.File]::ReadAllText($version_path, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
             if (-not [string]::IsNullOrWhiteSpace($ver_obj.version)) { $app_version = [string]$ver_obj.version }
         } catch {}
+    }
+    if ([string]::IsNullOrWhiteSpace($app_version)) {
+        throw "gui\version.json ausente ou invalido. Versao nao definida."
     }
 
     $inst_window.Add_SourceInitialized({

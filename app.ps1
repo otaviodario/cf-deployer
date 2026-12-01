@@ -42,7 +42,7 @@ $Window    = [Windows.Markup.XamlReader]::Load($xmlReader)
 
 $I18nAll = ([System.IO.File]::ReadAllText($I18nPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
 
-$app_version = "1.0.1"
+$app_version = "indisponivel"
 if (Test-Path $version_path) {
     try {
         $ver_obj = ([System.IO.File]::ReadAllText($version_path, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
@@ -232,6 +232,19 @@ $LogBox              = Get-Ctrl "LogBox"
 $BtnClearLog         = Get-Ctrl "BtnClearLog"
 $StatusBusyLabel     = Get-Ctrl "StatusBusyLabel"
 
+$LogPanel             = Get-Ctrl "LogPanel"
+$BtnLogMinimize       = Get-Ctrl "BtnLogMinimize"
+$BtnLogClose          = Get-Ctrl "BtnLogClose"
+$PagesExistingPanel   = Get-Ctrl "PagesExistingPanel"
+$PagesNewPanel        = Get-Ctrl "PagesNewPanel"
+$PagesModeExisting    = Get-Ctrl "PagesModeExisting"
+$PagesModeNew         = Get-Ctrl "PagesModeNew"
+$PagesNameStatus      = Get-Ctrl "PagesNameStatus"
+$WorkerExistingPanel  = Get-Ctrl "WorkerExistingPanel"
+$WorkerNewPanel       = Get-Ctrl "WorkerNewPanel"
+$WorkerModeExisting   = Get-Ctrl "WorkerModeExisting"
+$WorkerModeNew        = Get-Ctrl "WorkerModeNew"
+$WorkerNameStatus     = Get-Ctrl "WorkerNameStatus"
 $TxtAboutFolderVal.Text = $RootDir
 
 function Write-Log([string]$text) {
@@ -344,8 +357,7 @@ function Set-AppLanguage([string]$lang, [bool]$save = $false) {
     $BtnPagesPickZip.Content     = $t.btn_pick_zip
     $TxtPagesAccLabel.Text       = $t.lbl_cf_account
     $TxtPagesProjLabel.Text      = $t.lbl_existing_project
-    $TxtPagesManualLabel.Text    = $t.lbl_manual_project
-    $BtnDeployPages.Content      = $t.btn_deploy_pages
+    $TxtPagesManualLabel.Text    = $t.lbl_name_new
 
     $TxtWorkerTitle.Text         = $t.worker_title
     $TxtWorkerSubtitle.Text      = $t.worker_sub
@@ -354,14 +366,13 @@ function Set-AppLanguage([string]$lang, [bool]$save = $false) {
     $BtnWorkerPickFile.Content   = $t.btn_pick_file
     $TxtWorkerAccLabel.Text      = $t.lbl_cf_account
     $TxtWorkerSelectLabel.Text   = $t.lbl_existing_worker
-    $TxtWorkerManualLabel.Text   = $t.lbl_manual_worker
+    $TxtWorkerManualLabel.Text   = $t.lbl_name_new_worker
     $TxtWorkerBindingNote.Text   = $t.worker_binding_note
-    $BtnDeployWorker.Content     = $t.btn_deploy_worker
 
     $TxtAboutTitle.Text          = $t.about_title
     $TxtAboutSubtitle.Text       = $t.about_sub
     $TxtAboutVerLabel.Text       = $t.about_ver_label
-    if ($null -ne $txt_about_ver_value) { $txt_about_ver_value.Text = "$app_version (Open Source · MIT License)" }
+    if ($null -ne $txt_about_ver_value) { $txt_about_ver_value.Text = "$app_version ($($t.about_license))" }
     $TxtAboutEngineLabel.Text    = $t.about_engine_label
     $TxtAboutFolderLabel.Text    = $t.about_folder_label
     $TxtLangTitle.Text           = $t.lang_title
@@ -403,6 +414,7 @@ function Set-AppLanguage([string]$lang, [bool]$save = $false) {
         }
     }
 
+    update_deploy_ui
     Update-ConnectionText
 }
 
@@ -443,8 +455,122 @@ function Set-Busy([bool]$busy, [string]$busyKey = "", [string]$extra = "") {
     $BtnHomeRefresh.IsEnabled = -not $busy
     $BtnHomeSwitch.IsEnabled  = -not $busy
     $BtnHomeLogout.IsEnabled  = -not $busy
-    $BtnDeployPages.IsEnabled = -not $busy
-    $BtnDeployWorker.IsEnabled= -not $busy
+    update_deploy_ui
+}
+
+# Modo de publicacao (existente ou novo) por tipo de deploy
+$Script:modo_deploy = @{ pages = "existente"; worker = "existente" }
+
+function check_project_name([string]$nome, $combo, [string]$modo, [string]$tipo) {
+    $t = $Script:T
+    $bc = [Windows.Media.BrushConverter]::new()
+    $res = @{ valid = $false; message = ""; color = $bc.ConvertFromString("#9CA1AB") }
+
+    if ([string]::IsNullOrWhiteSpace($nome)) {
+        $res.message = if ($modo -eq "novo") { $t.name_empty } else { $t.name_select }
+        return $res
+    }
+    if ($modo -ne "novo") {
+        $res.valid = $true
+        return $res
+    }
+    if ($nome -cnotmatch '^[a-z0-9]([a-z0-9-]{0,56}[a-z0-9])?$') {
+        $sugestao = $nome.ToLower() -replace '[\s_]+', '-' -replace '[^a-z0-9-]', ''
+        $res.message = "$($t.name_invalid) $sugestao"
+        $res.color = $bc.ConvertFromString("#F87171")
+        return $res
+    }
+    $existe = $false
+    foreach ($item in $combo.Items) {
+        if ([string]$item -eq $nome) { $existe = $true; break }
+    }
+    if ($existe) {
+        $res.message = if ($tipo -eq "pages") { $t.name_exists_pages } else { $t.name_exists_worker }
+        $res.color = $bc.ConvertFromString("#F87171")
+        return $res
+    }
+    $res.valid = $true
+    $res.message = $t.name_ok
+    $res.color = $bc.ConvertFromString("#4ADE80")
+    return $res
+}
+
+function update_deploy_ui {
+    $t  = $Script:T
+    $bc = [Windows.Media.BrushConverter]::new()
+    $cor_modo_ativo_fundo   = $bc.ConvertFromString("#F38020")
+    $cor_modo_ativo_texto   = $bc.ConvertFromString("#140D08")
+    $cor_modo_ativo_borda   = $bc.ConvertFromString("#F38020")
+    $cor_modo_inativo_fundo = $bc.ConvertFromString("#14161A")
+    $cor_modo_inativo_texto = $bc.ConvertFromString("#9CA1AB")
+    $cor_modo_inativo_borda = $bc.ConvertFromString("#2A2E36")
+    $cor_publicar       = $bc.ConvertFromString("#F38020")
+    $cor_texto_publicar = $bc.ConvertFromString("#140D08")
+    $cor_desativado_bg  = $bc.ConvertFromString("#1B1D22")
+    $cor_desativado_fg  = $bc.ConvertFromString("#4B5160")
+
+    $configs = @(
+        @{ tipo = "pages"; target = $Script:State.PagesTarget; combo = $PagesProjectCombo; manual = $PagesManualProject; status = $PagesNameStatus; painel_ex = $PagesExistingPanel; painel_new = $PagesNewPanel; btn_ex = $PagesModeExisting; btn_new = $PagesModeNew; label = $TxtPagesProjLabel; label_manual = $TxtPagesManualLabel; publish = $BtnDeployPages; tip_pub = $t.tip_pub_pages; lbl_ex = $t.lbl_existing_project; lbl_new = $t.lbl_new_project },
+        @{ tipo = "worker"; target = $Script:State.WorkerTarget; combo = $WorkerScriptCombo; manual = $WorkerManualName; status = $WorkerNameStatus; painel_ex = $WorkerExistingPanel; painel_new = $WorkerNewPanel; btn_ex = $WorkerModeExisting; btn_new = $WorkerModeNew; label = $TxtWorkerSelectLabel; label_manual = $TxtWorkerManualLabel; publish = $BtnDeployWorker; tip_pub = $t.tip_pub_worker; lbl_ex = $t.lbl_existing_worker; lbl_new = $t.lbl_new_worker }
+    )
+
+    foreach ($c in $configs) {
+        $modo = $Script:modo_deploy[$c.tipo]
+        $ativo_existente = ($modo -eq "existente")
+
+        $c.painel_ex.Visibility  = if ($ativo_existente) { "Visible" } else { "Collapsed" }
+        $c.painel_new.Visibility = if ($ativo_existente) { "Collapsed" } else { "Visible" }
+
+        if ($ativo_existente) {
+            $c.btn_ex.Background   = $cor_modo_ativo_fundo
+            $c.btn_ex.Foreground   = $cor_modo_ativo_texto
+            $c.btn_ex.BorderBrush  = $cor_modo_ativo_borda
+            $c.btn_new.Background  = $cor_modo_inativo_fundo
+            $c.btn_new.Foreground  = $cor_modo_inativo_texto
+            $c.btn_new.BorderBrush = $cor_modo_inativo_borda
+        } else {
+            $c.btn_ex.Background   = $cor_modo_inativo_fundo
+            $c.btn_ex.Foreground   = $cor_modo_inativo_texto
+            $c.btn_ex.BorderBrush  = $cor_modo_inativo_borda
+            $c.btn_new.Background  = $cor_modo_ativo_fundo
+            $c.btn_new.Foreground  = $cor_modo_ativo_texto
+            $c.btn_new.BorderBrush = $cor_modo_ativo_borda
+        }
+        $c.btn_ex.ToolTip  = $t.tip_mode_existing
+        $c.btn_new.ToolTip = $t.tip_mode_new
+
+        $c.label.Text        = if ($ativo_existente) { $c.lbl_ex } else { $c.lbl_new }
+        $c.label_manual.Text = ""
+
+        $nome = ""
+        if ($ativo_existente) {
+            if ($null -ne $c.combo.SelectedItem) { $nome = [string]$c.combo.SelectedItem }
+        } else {
+            $nome = $c.manual.Text.Trim()
+        }
+        $check = check_project_name $nome $c.combo $modo $c.tipo
+        $c.status.Text       = $check.message
+        $c.status.Foreground = $check.color
+
+        $tem_arquivo = -not [string]::IsNullOrWhiteSpace($c.target)
+        $pode = (-not $Script:State.IsBusy) -and $tem_arquivo -and $check.valid
+        $c.publish.IsEnabled  = $pode
+        $c.publish.Background = if ($pode) { $cor_publicar } else { $cor_desativado_bg }
+        $c.publish.Foreground = if ($pode) { $cor_texto_publicar } else { $cor_desativado_fg }
+        $c.publish.ToolTip    = $c.tip_pub
+    }
+}
+
+function set_deploy_mode([string]$tipo, [string]$modo) {
+    if ($modo -notin @("existente", "novo")) { return }
+    $Script:modo_deploy[$tipo] = $modo
+    update_deploy_ui
+}
+
+function show_log_panel {
+    $LogPanel.Visibility = "Visible"
+    $LogBox.Visibility = "Visible"
+    $BtnLogMinimize.Content = "▾"
 }
 
 $Script:LogQueue   = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
@@ -700,6 +826,7 @@ $PagesDropZone.Add_Drop({
         if ((Test-Path $p -PathType Container) -or ([IO.Path]::GetExtension($p).ToLower() -eq ".zip")) {
             $Script:State.PagesTarget = $p
             $PagesSelectedPath.Text = $p
+            update_deploy_ui
         } else {
             Write-Log $Script:T.msg_pages_invalid
         }
@@ -710,6 +837,7 @@ $BtnPagesPickFolder.Add_Click({
     if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         $Script:State.PagesTarget = $dlg.SelectedPath
         $PagesSelectedPath.Text = $dlg.SelectedPath
+        update_deploy_ui
     }
 })
 $BtnPagesPickZip.Add_Click({
@@ -718,20 +846,27 @@ $BtnPagesPickZip.Add_Click({
     if ($dlg.ShowDialog() -eq $true) {
         $Script:State.PagesTarget = $dlg.FileName
         $PagesSelectedPath.Text = $dlg.FileName
+        update_deploy_ui
     }
 })
 $BtnDeployPages.Add_Click({
     $target = $Script:State.PagesTarget
     $accId  = $Script:State.SelectedAccId
-    $proj   = $PagesManualProject.Text.Trim()
-    if ([string]::IsNullOrWhiteSpace($proj) -and $null -ne $PagesProjectCombo.SelectedItem) {
+    $modo   = $Script:modo_deploy["pages"]
+    $proj   = ""
+    if ($modo -eq "novo") {
+        $proj = $PagesManualProject.Text.Trim().ToLower()
+    } elseif ($null -ne $PagesProjectCombo.SelectedItem) {
         $proj = [string]$PagesProjectCombo.SelectedItem
     }
-    if (-not $target -or -not $accId -or -not $proj) {
+    $check = check_project_name $proj $PagesProjectCombo $modo "pages"
+    show_log_panel
+    if (-not $target -or -not $accId -or -not $check.valid) {
+        if ($check.message) { Write-Log $check.message }
         Write-Log $Script:T.msg_pages_missing
         return
     }
-    Invoke-BridgeAsync -BridgeArgs @("deploy-pages", $target, $proj, $accId) -BusyKey "busy_pages" -BusyExtra $proj -OnCompleted {
+    Invoke-BridgeAsync -BridgeArgs @("deploy-pages", $target, $proj, $accId, $modo) -BusyKey "busy_pages" -BusyExtra $proj -OnCompleted {
         param($code, $json)
         $Script:State.LastDeploy = @{
             Type = "Pages"
@@ -762,6 +897,7 @@ $WorkerDropZone.Add_Drop({
         if ((Test-Path $p -PathType Leaf) -and ($ext -in @(".js", ".ts", ".txt"))) {
             $Script:State.WorkerTarget = $p
             $WorkerSelectedPath.Text = $p
+            update_deploy_ui
         } else {
             Write-Log $Script:T.msg_worker_invalid
         }
@@ -773,20 +909,27 @@ $BtnWorkerPickFile.Add_Click({
     if ($dlg.ShowDialog() -eq $true) {
         $Script:State.WorkerTarget = $dlg.FileName
         $WorkerSelectedPath.Text = $dlg.FileName
+        update_deploy_ui
     }
 })
 $BtnDeployWorker.Add_Click({
     $target = $Script:State.WorkerTarget
     $accId  = $Script:State.SelectedAccId
-    $wName  = $WorkerManualName.Text.Trim()
-    if ([string]::IsNullOrWhiteSpace($wName) -and $null -ne $WorkerScriptCombo.SelectedItem) {
+    $modo   = $Script:modo_deploy["worker"]
+    $wName  = ""
+    if ($modo -eq "novo") {
+        $wName = $WorkerManualName.Text.Trim().ToLower()
+    } elseif ($null -ne $WorkerScriptCombo.SelectedItem) {
         $wName = [string]$WorkerScriptCombo.SelectedItem
     }
-    if (-not $target -or -not $accId -or -not $wName) {
+    $check = check_project_name $wName $WorkerScriptCombo $modo "worker"
+    show_log_panel
+    if (-not $target -or -not $accId -or -not $check.valid) {
+        if ($check.message) { Write-Log $check.message }
         Write-Log $Script:T.msg_worker_missing
         return
     }
-    Invoke-BridgeAsync -BridgeArgs @("deploy-worker", $target, $wName, $accId) -BusyKey "busy_worker" -BusyExtra $wName -OnCompleted {
+    Invoke-BridgeAsync -BridgeArgs @("deploy-worker", $target, $wName, $accId, $modo) -BusyKey "busy_worker" -BusyExtra $wName -OnCompleted {
         param($code, $json)
         $Script:State.LastDeploy = @{
             Type = "Worker"
@@ -796,6 +939,31 @@ $BtnDeployWorker.Add_Click({
         }
         Update-ConnectionText
     }
+})
+
+$PagesModeExisting.Add_Click({ set_deploy_mode "pages" "existente" })
+$PagesModeNew.Add_Click({ set_deploy_mode "pages" "novo" })
+$WorkerModeExisting.Add_Click({ set_deploy_mode "worker" "existente" })
+$WorkerModeNew.Add_Click({ set_deploy_mode "worker" "novo" })
+
+# Os caminhos anexados sao TextBlock (sem evento TextChanged).
+# A atualizacao do botao e feita pelos handlers de anexo abaixo.
+$PagesManualProject.Add_TextChanged({ update_deploy_ui })
+$WorkerManualName.Add_TextChanged({ update_deploy_ui })
+$PagesProjectCombo.Add_SelectionChanged({ update_deploy_ui })
+$WorkerScriptCombo.Add_SelectionChanged({ update_deploy_ui })
+
+$BtnLogMinimize.Add_Click({
+    if ($LogBox.Visibility -eq "Visible") {
+        $LogBox.Visibility = "Collapsed"
+        $BtnLogMinimize.Content = "▴"
+    } else {
+        $LogBox.Visibility = "Visible"
+        $BtnLogMinimize.Content = "▾"
+    }
+})
+$BtnLogClose.Add_Click({
+    if (-not $Script:State.IsBusy) { $LogPanel.Visibility = "Collapsed" }
 })
 
 $Window.Add_Loaded({

@@ -91,6 +91,58 @@
             </Style.Triggers>
         </Style>
 
+        <Style x:Key="SquarePublishBtn" TargetType="Button">
+            <Setter Property="Width" Value="120"/>
+            <Setter Property="Height" Value="120"/>
+            <Setter Property="FontSize" Value="40"/>
+            <Setter Property="Foreground" Value="#140D08"/>
+            <Setter Property="Background" Value="#1B1D22"/>
+            <Setter Property="BorderBrush" Value="#2D313A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ModeBtn" TargetType="Button">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Background" Value="#14161A"/>
+            <Setter Property="BorderBrush" Value="#2A2E36"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="PrimaryBtn" TargetType="Button">
             <Setter Property="Background" Value="#F38020"/>
             <Setter Property="Foreground" Value="#140D08"/>
@@ -360,7 +412,7 @@
                             </Border>
                             <StackPanel>
                                 <TextBlock x:Name="TxtAboutBtnTitle" Text="Sobre o CF Deployer" FontSize="12.5" FontWeight="SemiBold" Foreground="#EAECEF"/>
-                                <TextBlock x:Name="TxtAboutBtnVersion" Text="Versão 1.1" FontSize="11" Foreground="#7E848E"/>
+                                <TextBlock x:Name="TxtAboutBtnVersion" Text="" FontSize="11" Foreground="#7E848E"/>
                             </StackPanel>
                         </StackPanel>
                     </Button>
@@ -380,7 +432,7 @@
         <Grid Grid.Column="1" Margin="28,22,28,18">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="165"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="0,0,6,14">
@@ -481,17 +533,27 @@
                         <TextBlock x:Name="TxtPagesTitle" Text="Cloudflare Pages (Frontend)" FontSize="26" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,6"/>
                         <TextBlock x:Name="TxtPagesSubtitle" Text="Arraste uma pasta ou arquivo .ZIP e selecione o projeto de destino." FontSize="13" Foreground="#9399A4" Margin="0,0,0,18"/>
 
-                        <Border x:Name="PagesDropZone" AllowDrop="True" Background="#16181D" BorderBrush="#492B16" BorderThickness="1.5"
-                                CornerRadius="10" Padding="24" Margin="0,0,0,16">
-                            <StackPanel HorizontalAlignment="Center">
-                                <TextBlock x:Name="TxtPagesDropTitle" Text="📦  Arraste e solte aqui a PASTA do site ou um .ZIP" FontSize="15" FontWeight="SemiBold" Foreground="#F0F1F3" HorizontalAlignment="Center"/>
-                                <TextBlock x:Name="PagesSelectedPath" Text="Nenhum arquivo ou pasta selecionado" FontSize="12.5" Foreground="#F38020" Margin="0,8,0,14" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button x:Name="BtnPagesPickFolder" Style="{StaticResource SecondaryBtn}" Content="📁  Selecionar Pasta" Margin="0,0,10,0"/>
-                                    <Button x:Name="BtnPagesPickZip" Style="{StaticResource SecondaryBtn}" Content="🗜️  Selecionar .ZIP"/>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" x:Name="PagesDropZone" AllowDrop="True" Background="#16181D" BorderBrush="#492B16" BorderThickness="1.5"
+                                    CornerRadius="10" Padding="24">
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtPagesDropTitle" Text="📦  Arraste e solte aqui a PASTA do site ou um .ZIP" FontSize="15" FontWeight="SemiBold" Foreground="#F0F1F3" HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="PagesSelectedPath" Text="Nenhum arquivo ou pasta selecionado" FontSize="12.5" Foreground="#F38020" Margin="0,8,0,14" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button x:Name="BtnPagesPickFolder" Style="{StaticResource SecondaryBtn}" Content="📁  Selecionar Pasta" Margin="0,0,10,0"/>
+                                        <Button x:Name="BtnPagesPickZip" Style="{StaticResource SecondaryBtn}" Content="🗜️  Selecionar .ZIP"/>
+                                    </StackPanel>
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
+                            </Border>
+
+                            <Button x:Name="BtnDeployPages" Grid.Column="2" Style="{StaticResource SquarePublishBtn}" Content="🚀"/>
+                        </Grid>
 
                         <Border Background="#16181D" BorderBrush="#262A32" BorderThickness="1" CornerRadius="10" Padding="18">
                             <Grid>
@@ -500,21 +562,39 @@
                                     <ColumnDefinition Width="16"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
 
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock x:Name="TxtPagesAccLabel" Text="Conta Cloudflare" FontSize="12" Foreground="#9399A4" Margin="0,0,0,6"/>
-                                    <ComboBox x:Name="PagesAccountCombo" Style="{StaticResource DarkCombo}" Margin="0,0,0,14"/>
+                                <TextBlock x:Name="TxtPagesAccLabel" Grid.Row="0" Grid.Column="0" Text="Conta Cloudflare" FontSize="12" Foreground="#9399A4" Margin="0,0,0,6" VerticalAlignment="Center"/>
 
-                                    <TextBlock x:Name="TxtPagesProjLabel" Text="Projeto Existente" FontSize="12" Foreground="#9399A4" Margin="0,0,0,6"/>
-                                    <ComboBox x:Name="PagesProjectCombo" Style="{StaticResource DarkCombo}"/>
-                                </StackPanel>
+                                <Grid Grid.Row="0" Grid.Column="2" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="TxtPagesProjLabel" Grid.Column="0" Text="Projeto Existente" FontSize="12" Foreground="#9399A4" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <Button x:Name="PagesModeExisting" Style="{StaticResource ModeBtn}" Content="📁" ToolTip="Projeto existente" Margin="0,0,6,0"/>
+                                        <Button x:Name="PagesModeNew" Style="{StaticResource ModeBtn}" Content="➕" ToolTip="Criar projeto novo"/>
+                                    </StackPanel>
+                                </Grid>
 
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock x:Name="TxtPagesManualLabel" Text="Ou digite o nome manualmente (novo ou existente)" FontSize="12" Foreground="#9399A4" Margin="0,0,0,6"/>
-                                    <TextBox x:Name="PagesManualProject" Style="{StaticResource DarkTextBox}" Margin="0,0,0,16"/>
+                                <ComboBox x:Name="PagesAccountCombo" Grid.Row="1" Grid.Column="0" Style="{StaticResource DarkCombo}" Height="38"/>
 
-                                    <Button x:Name="BtnDeployPages" Style="{StaticResource PrimaryBtn}" Content="🚀  Publicar no Cloudflare Pages" HorizontalAlignment="Left"/>
-                                </StackPanel>
+                                <Grid Grid.Row="1" Grid.Column="2">
+                                    <StackPanel x:Name="PagesExistingPanel">
+                                        <ComboBox x:Name="PagesProjectCombo" Style="{StaticResource DarkCombo}" Height="38"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="PagesNewPanel" Visibility="Collapsed">
+                                        <TextBox x:Name="PagesManualProject" Style="{StaticResource DarkTextBox}" Height="38" VerticalContentAlignment="Center"/>
+                                        <TextBlock x:Name="TxtPagesManualLabel" Text="" Visibility="Collapsed"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock x:Name="PagesNameStatus" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Text="" FontSize="11.5" Foreground="#9CA1AB" Margin="0,8,0,0" TextWrapping="Wrap"/>
                             </Grid>
                         </Border>
                     </StackPanel>
@@ -523,14 +603,24 @@
                         <TextBlock x:Name="TxtWorkerTitle" Text="Cloudflare Worker (Backend)" FontSize="26" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,6"/>
                         <TextBlock x:Name="TxtWorkerSubtitle" Text="Envie um script (.js, .ts ou .txt) preservando automaticamente KV, D1, R2 e Secrets." FontSize="13" Foreground="#9399A4" Margin="0,0,0,18"/>
 
-                        <Border x:Name="WorkerDropZone" AllowDrop="True" Background="#16181D" BorderBrush="#492B16" BorderThickness="1.5"
-                                CornerRadius="10" Padding="24" Margin="0,0,0,16">
-                            <StackPanel HorizontalAlignment="Center">
-                                <TextBlock x:Name="TxtWorkerDropTitle" Text="⚡  Arraste e solte aqui o script do Worker (.js / .ts / .txt)" FontSize="15" FontWeight="SemiBold" Foreground="#F0F1F3" HorizontalAlignment="Center"/>
-                                <TextBlock x:Name="WorkerSelectedPath" Text="Nenhum script selecionado" FontSize="12.5" Foreground="#F38020" Margin="0,8,0,14" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                <Button x:Name="BtnWorkerPickFile" Style="{StaticResource SecondaryBtn}" Content="📄  Selecionar Arquivo" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </Border>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" x:Name="WorkerDropZone" AllowDrop="True" Background="#16181D" BorderBrush="#492B16" BorderThickness="1.5"
+                                    CornerRadius="10" Padding="24">
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtWorkerDropTitle" Text="⚡  Arraste e solte aqui o script do Worker (.js / .ts / .txt)" FontSize="15" FontWeight="SemiBold" Foreground="#F0F1F3" HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="WorkerSelectedPath" Text="Nenhum script selecionado" FontSize="12.5" Foreground="#F38020" Margin="0,8,0,14" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <Button x:Name="BtnWorkerPickFile" Style="{StaticResource SecondaryBtn}" Content="📄  Selecionar Arquivo" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Button x:Name="BtnDeployWorker" Grid.Column="2" Style="{StaticResource SquarePublishBtn}" Content="⚡"/>
+                        </Grid>
 
                         <Border Background="#16181D" BorderBrush="#262A32" BorderThickness="1" CornerRadius="10" Padding="18">
                             <Grid>
@@ -539,22 +629,42 @@
                                     <ColumnDefinition Width="16"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
 
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock x:Name="TxtWorkerAccLabel" Text="Conta Cloudflare" FontSize="12" Foreground="#9399A4" Margin="0,0,0,6"/>
-                                    <ComboBox x:Name="WorkerAccountCombo" Style="{StaticResource DarkCombo}" Margin="0,0,0,14"/>
+                                <TextBlock x:Name="TxtWorkerAccLabel" Grid.Row="0" Grid.Column="0" Text="Conta Cloudflare" FontSize="12" Foreground="#9399A4" Margin="0,0,0,6" VerticalAlignment="Center"/>
 
-                                    <TextBlock x:Name="TxtWorkerSelectLabel" Text="Worker Existente" FontSize="12" Foreground="#9399A4" Margin="0,0,0,6"/>
-                                    <ComboBox x:Name="WorkerScriptCombo" Style="{StaticResource DarkCombo}"/>
-                                </StackPanel>
+                                <Grid Grid.Row="0" Grid.Column="2" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="TxtWorkerSelectLabel" Grid.Column="0" Text="Worker Existente" FontSize="12" Foreground="#9399A4" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <Button x:Name="WorkerModeExisting" Style="{StaticResource ModeBtn}" Content="📁" ToolTip="Worker existente" Margin="0,0,6,0"/>
+                                        <Button x:Name="WorkerModeNew" Style="{StaticResource ModeBtn}" Content="➕" ToolTip="Criar Worker novo"/>
+                                    </StackPanel>
+                                </Grid>
 
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock x:Name="TxtWorkerManualLabel" Text="Ou digite o nome exato manualmente" FontSize="12" Foreground="#9399A4" Margin="0,0,0,6"/>
-                                    <TextBox x:Name="WorkerManualName" Style="{StaticResource DarkTextBox}" Margin="0,0,0,10"/>
+                                <ComboBox x:Name="WorkerAccountCombo" Grid.Row="1" Grid.Column="0" Style="{StaticResource DarkCombo}" Height="38"/>
 
-                                    <TextBlock x:Name="TxtWorkerBindingNote" Text="🔒 Bindings e Secrets existentes serão mantidos." FontSize="12" Foreground="#4ADE80" Margin="0,0,0,12"/>
-                                    <Button x:Name="BtnDeployWorker" Style="{StaticResource PrimaryBtn}" Content="⚡  Publicar Worker" HorizontalAlignment="Left"/>
-                                </StackPanel>
+                                <Grid Grid.Row="1" Grid.Column="2">
+                                    <StackPanel x:Name="WorkerExistingPanel">
+                                        <ComboBox x:Name="WorkerScriptCombo" Style="{StaticResource DarkCombo}" Height="38"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="WorkerNewPanel" Visibility="Collapsed">
+                                        <TextBox x:Name="WorkerManualName" Style="{StaticResource DarkTextBox}" Height="38" VerticalContentAlignment="Center"/>
+                                        <TextBlock x:Name="TxtWorkerManualLabel" Text="" Visibility="Collapsed"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock x:Name="WorkerNameStatus" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Text="" FontSize="11.5" Foreground="#9CA1AB" Margin="0,8,0,0" TextWrapping="Wrap"/>
+
+                                <TextBlock x:Name="TxtWorkerBindingNote" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Text="🔒 Bindings e Secrets existentes serão mantidos." FontSize="12" Foreground="#4ADE80" Margin="0,10,0,0"/>
                             </Grid>
                         </Border>
                     </StackPanel>
@@ -576,7 +686,7 @@
                                 </Grid.RowDefinitions>
 
                                 <TextBlock x:Name="TxtAboutVerLabel" Grid.Row="0" Grid.Column="0" Text="Versão" FontSize="13" Foreground="#8E94A0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="TxtAboutVerValue" Grid.Row="0" Grid.Column="1" Text="1.0.1 (Open Source · MIT License)" FontSize="13" Foreground="#F0F1F3" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtAboutVerValue" Grid.Row="0" Grid.Column="1" Text="" FontSize="13" Foreground="#F0F1F3" VerticalAlignment="Center"/>
 
                                 <TextBlock x:Name="TxtAboutEngineLabel" Grid.Row="1" Grid.Column="0" Text="Motor" FontSize="13" Foreground="#8E94A0" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="PowerShell WPF + Node.js + Wrangler" FontSize="13" Foreground="#F0F1F3" VerticalAlignment="Center"/>
@@ -681,17 +791,21 @@
                 </Grid>
             </ScrollViewer>
 
-            <Border Grid.Row="1" Background="#0B0C0E" BorderBrush="#23262E" BorderThickness="1" CornerRadius="8" Padding="12">
+            <Border x:Name="LogPanel" Grid.Row="1" Visibility="Collapsed" Background="#0B0C0E" BorderBrush="#23262E" BorderThickness="1" CornerRadius="8" Padding="12" MaxHeight="230">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="TxtConsoleTitle" Grid.Column="0" Text="Console de Execução" FontSize="12" FontWeight="SemiBold" Foreground="#8C929C" VerticalAlignment="Center"/>
                         <TextBlock x:Name="StatusBusyLabel" Grid.Column="1" Text="" FontSize="12" Foreground="#F38020" HorizontalAlignment="Right" Margin="14,0,14,0" VerticalAlignment="Center"/>
-                        <Button x:Name="BtnClearLog" Grid.Column="2" Style="{StaticResource SecondaryBtn}" Content="Limpar" Padding="10,4" FontSize="11.5"/>
+                        <Button x:Name="BtnClearLog" Grid.Column="2" Style="{StaticResource SecondaryBtn}" Content="Limpar" Padding="10,4" FontSize="11.5" Margin="0,0,6,0"/>
+                        <Button x:Name="BtnLogMinimize" Grid.Column="3" Style="{StaticResource SecondaryBtn}" Content="▾" Padding="10,4" FontSize="11.5" Margin="0,0,6,0"/>
+                        <Button x:Name="BtnLogClose" Grid.Column="4" Style="{StaticResource SecondaryBtn}" Content="✕" Padding="10,4" FontSize="11.5"/>
                     </Grid>
                     <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
                              VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0"

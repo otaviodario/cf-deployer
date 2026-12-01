@@ -5,6 +5,57 @@ import { execSync, spawn } from 'child_process';
 
 const [, , command, ...args] = process.argv;
 
+const CF_API = 'https://api.cloudflare.com/client/v4';
+
+async function cf_api(token, caminho, opcoes = {}) {
+  const resposta = await fetch(`${CF_API}${caminho}`, {
+    ...opcoes,
+    headers: { Authorization: `Bearer ${token}`, ...(opcoes.headers || {}) }
+  });
+  const texto = await resposta.text();
+  let json = null;
+  try { json = JSON.parse(texto); } catch {}
+  return { status: resposta.status, ok: resposta.ok && Boolean(json?.success), json, texto };
+}
+
+function finish_with_error(mensagem, alvo = '', tipo = '') {
+  console.error(mensagem);
+  console.log('JSON_RESULT:' + JSON.stringify({ success: false, target: alvo, type: tipo, error: mensagem }));
+  process.exit(1);
+}
+
+async function ler_settings_worker(token, accountId, nome) {
+  const r = await cf_api(token, `/accounts/${accountId}/workers/scripts/${encodeURIComponent(nome)}/settings`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`Falha ao ler o Worker (HTTP ${r.status}). Deploy cancelado para proteger bindings.`);
+  return r.json.result || {};
+}
+
+async function pages_existe(token, accountId, nome) {
+  const r = await cf_api(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(nome)}`);
+  if (r.status === 404) return false;
+  if (!r.ok) throw new Error(`Falha ao verificar o projeto Pages (HTTP ${r.status}).`);
+  return true;
+}
+
+function preparar_codigo_worker(filePath) {
+  if (path.extname(filePath).toLowerCase() !== '.ts') {
+    return fs.readFileSync(filePath, 'utf8');
+  }
+  console.log('🛠️ Compilando TypeScript com esbuild...');
+  const saida = path.join(os.tmpdir(), `cf_worker_${Date.now()}.js`);
+  try {
+    execSync(`npx.cmd --yes esbuild "${filePath}" --format=esm --target=es2022 --outfile="${saida}"`, {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true
+    });
+    return fs.readFileSync(saida, 'utf8');
+  } finally {
+    if (fs.existsSync(saida)) fs.rmSync(saida, { force: true });
+  }
+}
+
 function getToken() {
   const raw = execSync('npx.cmd --yes wrangler auth token --json', {
     encoding: 'utf8',
@@ -138,131 +189,154 @@ async function handleListResources(accountId) {
   console.log('JSON_RESULT:' + JSON.stringify({ pages, workers }));
 }
 
-async function handleDeployPages(targetPath, projectName, accountId) {
+async function handleDeployPages(targetPath, projectName, accountId, modo = 'existente') {
   if (!targetPath || !projectName || !accountId) {
-    console.error('Parâmetros inválidos para deploy do Pages.');
-    process.exit(1);
+    finish_with_error('Parâmetros inválidos para deploy do Pages.', projectName, 'Pages');
+  }
+
+  const token = getToken();
+  let existe;
+  try {
+    existe = await pages_existe(token, accountId, projectName);
+  } catch (erro) {
+    finish_with_error(erro.message, projectName, 'Pages');
+  }
+  if (modo === 'novo' && existe) {
+    finish_with_error(`Já existe um projeto Pages chamado "${projectName}" nesta conta.`, projectName, 'Pages');
+  }
+  if (modo !== 'novo' && !existe) {
+    finish_with_error(`O projeto Pages "${projectName}" não existe nesta conta.`, projectName, 'Pages');
+  }
+  if (modo === 'novo') {
+    console.log(`🆕 Criando projeto Pages "${projectName}"...`);
+    const criacao = await cf_api(token, `/accounts/${accountId}/pages/projects`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: projectName, production_branch: 'main' })
+    });
+    if (!criacao.ok) {
+      const motivo = criacao.json?.errors ? JSON.stringify(criacao.json.errors) : criacao.texto;
+      finish_with_error(`Não foi possível criar o projeto Pages: ${motivo}`, projectName, 'Pages');
+    }
+    console.log('✅ Projeto criado.');
   }
 
   let deployDir = targetPath;
   const tempUnzip = path.join(os.tmpdir(), 'cf_deploy_unzipped');
   let usedTemp = false;
+  let code = 1;
 
-  if (fs.statSync(targetPath).isFile()) {
-    if (path.extname(targetPath).toLowerCase() !== '.zip') {
-      console.error('Para Pages, selecione uma PASTA ou um arquivo .ZIP.');
-      process.exit(1);
-    }
-    console.log('📦 Extraindo arquivo .ZIP temporariamente...');
-    if (fs.existsSync(tempUnzip)) fs.rmSync(tempUnzip, { recursive: true, force: true });
-    fs.mkdirSync(tempUnzip, { recursive: true });
+  try {
+    if (fs.statSync(targetPath).isFile()) {
+      if (path.extname(targetPath).toLowerCase() !== '.zip') {
+        finish_with_error('Para Pages, selecione uma PASTA ou um arquivo .ZIP.', projectName, 'Pages');
+      }
+      console.log('📦 Extraindo arquivo .ZIP temporariamente...');
+      if (fs.existsSync(tempUnzip)) fs.rmSync(tempUnzip, { recursive: true, force: true });
+      fs.mkdirSync(tempUnzip, { recursive: true });
+      usedTemp = true;
 
-    const escapedSrc = targetPath.replace(/'/g, "''");
-    const escapedDst = tempUnzip.replace(/'/g, "''");
-    execSync(
-      `powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '${escapedSrc}' -DestinationPath '${escapedDst}' -Force"`,
-      { windowsHide: true, stdio: 'inherit' }
-    );
+      const escapedSrc = targetPath.replace(/'/g, "''");
+      const escapedDst = tempUnzip.replace(/'/g, "''");
+      execSync(
+        `powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '${escapedSrc}' -DestinationPath '${escapedDst}' -Force"`,
+        { windowsHide: true, stdio: 'inherit' }
+      );
 
-    const entries = fs.readdirSync(tempUnzip, { withFileTypes: true });
-    if (!fs.existsSync(path.join(tempUnzip, 'index.html')) && entries.length === 1 && entries[0].isDirectory()) {
-      const inner = path.join(tempUnzip, entries[0].name);
-      if (fs.existsSync(path.join(inner, 'index.html'))) {
-        deployDir = inner;
+      const entries = fs.readdirSync(tempUnzip, { withFileTypes: true });
+      if (!fs.existsSync(path.join(tempUnzip, 'index.html')) && entries.length === 1 && entries[0].isDirectory()) {
+        const inner = path.join(tempUnzip, entries[0].name);
+        deployDir = fs.existsSync(path.join(inner, 'index.html')) ? inner : tempUnzip;
       } else {
         deployDir = tempUnzip;
       }
-    } else {
-      deployDir = tempUnzip;
     }
-    usedTemp = true;
-  }
 
-  console.log(`🚀 Publicando "${deployDir}" no projeto Pages "${projectName}"...`);
-  const code = await runCommandStreaming(
-    'npx.cmd',
-    ['--yes', 'wrangler', 'pages', 'deploy', `"${deployDir}"`, `--project-name="${projectName}"`],
-    { CLOUDFLARE_ACCOUNT_ID: accountId }
-  );
-
-  if (usedTemp && fs.existsSync(tempUnzip)) {
-    fs.rmSync(tempUnzip, { recursive: true, force: true });
+    console.log(`🚀 Publicando "${deployDir}" no projeto Pages "${projectName}"...`);
+    code = await runCommandStreaming(
+      'npx.cmd',
+      ['--yes', 'wrangler', 'pages', 'deploy', `"${deployDir}"`, `--project-name="${projectName}"`],
+      { CLOUDFLARE_ACCOUNT_ID: accountId }
+    );
+  } finally {
+    if (usedTemp && fs.existsSync(tempUnzip)) {
+      fs.rmSync(tempUnzip, { recursive: true, force: true });
+    }
   }
 
   console.log('JSON_RESULT:' + JSON.stringify({ success: code === 0, target: projectName, type: 'Pages' }));
   process.exit(code);
 }
 
-async function handleDeployWorker(filePath, workerName, accountId) {
+async function handleDeployWorker(filePath, workerName, accountId, modo = 'existente') {
   if (!filePath || !workerName || !accountId) {
-    console.error('Parâmetros inválidos para deploy do Worker.');
-    process.exit(1);
+    finish_with_error('Parâmetros inválidos para deploy do Worker.', workerName, 'Worker');
   }
 
   const token = getToken();
-  const ext = path.extname(filePath).toLowerCase();
-  if (ext === '.ts') {
-    console.log('⚠️ Aviso: arquivo .ts detectado — enviando módulo direto (certifique-se de não haver sintaxe TS incompatível com JS).');
+  let settingsAtuais;
+  try {
+    settingsAtuais = await ler_settings_worker(token, accountId, workerName);
+  } catch (erro) {
+    finish_with_error(erro.message, workerName, 'Worker');
+  }
+  const existe = settingsAtuais !== null;
+
+  if (modo === 'novo' && existe) {
+    finish_with_error(`Já existe um Worker chamado "${workerName}" nesta conta. Use o modo existente para atualizá-lo.`, workerName, 'Worker');
+  }
+  if (modo !== 'novo' && !existe) {
+    finish_with_error(`O Worker "${workerName}" não foi encontrado nesta conta.`, workerName, 'Worker');
   }
 
-  console.log(`🔒 Lendo bindings existentes do Worker "${workerName}"...`);
-  const bRes = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${workerName}/bindings`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  const bData = await bRes.json();
-  const existingBindings = (bData.result || []).filter(
-    (b) => b.type !== 'secret_text' && !(b.type === 'plain_text' && !b.text)
-  );
-
-  let settings = {};
+  let scriptCode;
   try {
-    const sRes = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${workerName}/settings`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    const sData = await sRes.json();
-    if (sData.success && sData.result) settings = sData.result;
-  } catch {}
+    scriptCode = preparar_codigo_worker(filePath);
+  } catch (erro) {
+    finish_with_error(`Falha ao compilar o script: ${String(erro.stderr || erro.message)}`, workerName, 'Worker');
+  }
 
-  const bindingNames = existingBindings.map((b) => b.name).join(', ') || 'Nenhum recurso extra';
-  console.log(`🔒 Bindings preservados: ${bindingNames} (+ Secrets protegidos via keep_bindings)`);
+  let bindingsPreservados = [];
+  let compatibilityDate = new Date().toISOString().slice(0, 10);
+  let compatibilityFlags = [];
 
-  const scriptCode = fs.readFileSync(filePath, 'utf8');
+  if (existe) {
+    bindingsPreservados = (settingsAtuais.bindings || []).filter((b) => b.type !== 'secret_text');
+    if (settingsAtuais.compatibility_date) compatibilityDate = settingsAtuais.compatibility_date;
+    if (Array.isArray(settingsAtuais.compatibility_flags)) compatibilityFlags = settingsAtuais.compatibility_flags;
+    const resumo = bindingsPreservados.map((b) => `${b.name} (${b.type})`).join(', ') || 'nenhum';
+    console.log(`🔒 Bindings que serão mantidos: ${resumo}`);
+  }
+  console.log('🔒 Secrets serão mantidos pela Cloudflare (keep_bindings).');
+
   const metadata = {
     main_module: 'worker.js',
-    bindings: existingBindings,
+    bindings: bindingsPreservados,
     keep_bindings: ['secret_text', 'secret_key'],
-    compatibility_date: settings.compatibility_date || '2024-01-01'
+    compatibility_date: compatibilityDate
   };
-  if (Array.isArray(settings.compatibility_flags) && settings.compatibility_flags.length > 0) {
-    metadata.compatibility_flags = settings.compatibility_flags;
+  if (compatibilityFlags.length > 0) {
+    metadata.compatibility_flags = compatibilityFlags;
   }
 
   const form = new FormData();
   form.append('metadata', JSON.stringify(metadata));
   form.append('worker.js', new Blob([scriptCode], { type: 'application/javascript+module' }), 'worker.js');
 
-  console.log(`🚀 Enviando script para Cloudflare Worker "${workerName}"...`);
-  const putRes = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${workerName}`, {
+  console.log(`🚀 Enviando script para o Worker "${workerName}"...`);
+  const putRes = await cf_api(token, `/accounts/${accountId}/workers/scripts/${encodeURIComponent(workerName)}`, {
     method: 'PUT',
-    headers: { Authorization: `Bearer ${token}` },
     body: form
   });
 
   console.log(`HTTP Status: ${putRes.status}`);
-  const textResp = await putRes.text();
-  let success = false;
-  try {
-    const parsed = JSON.parse(textResp);
-    success = Boolean(parsed.success);
-    if (!success && parsed.errors?.length) {
-      console.error('Erro Cloudflare:', JSON.stringify(parsed.errors));
-    }
-  } catch {
-    console.log(textResp);
+  if (!putRes.ok) {
+    const motivo = putRes.json?.errors ? JSON.stringify(putRes.json.errors) : putRes.texto;
+    finish_with_error(`Erro Cloudflare: ${motivo}`, workerName, 'Worker');
   }
 
-  console.log('JSON_RESULT:' + JSON.stringify({ success, target: workerName, type: 'Worker' }));
-  process.exit(success ? 0 : 1);
+  console.log('JSON_RESULT:' + JSON.stringify({ success: true, target: workerName, type: 'Worker' }));
+  process.exit(0);
 }
 
 (async () => {
@@ -280,9 +354,9 @@ async function handleDeployWorker(filePath, workerName, accountId) {
       const code = await runCommandStreaming('npx.cmd', ['--yes', 'wrangler', 'logout']);
       process.exit(code);
     } else if (command === 'deploy-pages') {
-      await handleDeployPages(args[0], args[1], args[2]);
+      await handleDeployPages(args[0], args[1], args[2], args[3]);
     } else if (command === 'deploy-worker') {
-      await handleDeployWorker(args[0], args[1], args[2]);
+      await handleDeployWorker(args[0], args[1], args[2], args[3]);
     } else {
       console.error('Comando desconhecido:', command);
       process.exit(1);
