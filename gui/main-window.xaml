@@ -791,7 +791,7 @@
                 </Grid>
             </ScrollViewer>
 
-            <Border x:Name="LogPanel" Grid.Row="1" Visibility="Collapsed" Background="#0B0C0E" BorderBrush="#23262E" BorderThickness="1" CornerRadius="8" Padding="12" MaxHeight="230">
+            <Border x:Name="LogPanel" Grid.Row="1" Visibility="Collapsed" Background="#0B0C0E" BorderBrush="#23262E" BorderThickness="1" CornerRadius="8" Padding="12" MaxHeight="300">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
@@ -807,9 +807,11 @@
                         <Button x:Name="BtnLogMinimize" Grid.Column="3" Style="{StaticResource SecondaryBtn}" Content="▾" Padding="10,4" FontSize="11.5" Margin="0,0,6,0"/>
                         <Button x:Name="BtnLogClose" Grid.Column="4" Style="{StaticResource SecondaryBtn}" Content="✕" Padding="10,4" FontSize="11.5"/>
                     </Grid>
-                    <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
-                             VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0"
-                             Foreground="#C9CED6" FontFamily="Consolas" FontSize="12"/>
+                    <RichTextBox x:Name="LogBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto"
+                                 Background="Transparent" BorderThickness="0" Foreground="#C9CED6"
+                                 FontFamily="Consolas" FontSize="15">
+                        <FlowDocument PagePadding="0"/>
+                    </RichTextBox>
                 </DockPanel>
             </Border>
         </Grid>

@@ -138,7 +138,12 @@
     "name_invalid": "Use letras minúsculas, números e hífen. Sugestão:",
     "name_exists_pages": "Já existe um projeto Pages com este nome nesta conta.",
     "name_exists_worker": "Já existe um Worker com este nome nesta conta.",
-    "name_ok": "Nome disponível."
+    "name_ok": "Nome disponível.",
+    "picker_path": "Caminho",
+    "picker_ok": "Selecionar",
+    "picker_cancel": "Cancelar",
+    "picker_new": "Nova pasta",
+    "picker_new_name": "Nova pasta"
   },
   "en": {
     "app_tagline": "Universal Cloudflare Deployer",
@@ -279,7 +284,12 @@
     "name_invalid": "Use lowercase letters, numbers and hyphens. Suggestion:",
     "name_exists_pages": "A Pages project with this name already exists in this account.",
     "name_exists_worker": "A Worker with this name already exists in this account.",
-    "name_ok": "Name available."
+    "name_ok": "Name available.",
+    "picker_path": "Path",
+    "picker_ok": "Select",
+    "picker_cancel": "Cancel",
+    "picker_new": "New folder",
+    "picker_new_name": "New folder"
   },
   "es": {
     "app_tagline": "Desplegador Universal Cloudflare",
@@ -420,6 +430,11 @@
     "name_invalid": "Usa minúsculas, números y guion. Sugerencia:",
     "name_exists_pages": "Ya existe un proyecto Pages con este nombre en esta cuenta.",
     "name_exists_worker": "Ya existe un Worker con este nombre en esta cuenta.",
-    "name_ok": "Nombre disponible."
+    "name_ok": "Nombre disponible.",
+    "picker_path": "Ruta",
+    "picker_ok": "Seleccionar",
+    "picker_cancel": "Cancelar",
+    "picker_new": "Nueva carpeta",
+    "picker_new_name": "Nueva carpeta"
   }
 }

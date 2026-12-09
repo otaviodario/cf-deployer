@@ -36,6 +36,116 @@ $SettingsPath = Join-Path $RootDir "settings.json"
 $BridgePath   = Join-Path $RootDir "scripts\cf-bridge.mjs"
 $LogoPath     = Join-Path $RootDir "logo.png"
 
+# ---------- Constantes de interface (ASCII only: evita mojibake no PS 5.1 sem BOM) ----------
+$GLYPH_LOG_DOWN    = [string][char]0x25BE
+$GLYPH_LOG_UP      = [string][char]0x25B4
+$GLYPH_PICK_FOLDER = [string][char]0xE8B7
+$GLYPH_PICK_FILE   = [string][char]0xE8A5
+$LOG_SUCCESS_REGEX = 'Deployment complete'
+
+$PICKER_XAML = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="880" Height="600" MinWidth="660" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip"
+        Background="#0F1012" Foreground="#F0F1F3" FontFamily="Segoe UI" FontSize="15">
+    <Window.Resources>
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#2D1C10"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#2D1C10"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FF953E"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FF953E"/>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border x:Name="thumb" Background="#2E323C" CornerRadius="4" Margin="2,0"/>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="thumb" Property="Background" Value="#F38020"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/>
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="22,20,22,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="PickLblPath" Text="Caminho" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="#9399A4"/>
+            <TextBox x:Name="PickPath" Grid.Column="1" Height="40" Padding="10,8" VerticalContentAlignment="Center"
+                     Background="#131519" Foreground="#F0F1F3" BorderBrush="#2D313A" CaretBrush="#F38020"/>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="270"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="#16181D" BorderBrush="#262A32" BorderThickness="1" CornerRadius="8" Padding="6">
+                <TreeView x:Name="PickTree" Background="Transparent" BorderThickness="0" Foreground="#E6E8EC"/>
+            </Border>
+            <Border Grid.Column="2" Background="#16181D" BorderBrush="#262A32" BorderThickness="1" CornerRadius="8" Padding="6">
+                <ListBox x:Name="PickList" Background="Transparent" BorderThickness="0" Foreground="#E6E8EC">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="6,7">
+                                <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                           Foreground="#F38020" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Name}" FontSize="15" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="PickNewBtn" Grid.Column="0" Background="#1B1D22" Foreground="#E6E8EC"
+                    BorderBrush="#2D3139" Padding="16,9" Cursor="Hand"/>
+            <Button x:Name="PickCancelBtn" Grid.Column="2" Background="#1B1D22" Foreground="#E6E8EC"
+                    BorderBrush="#2D3139" Padding="18,9" Margin="0,0,10,0" Cursor="Hand"/>
+            <Button x:Name="PickOkBtn" Grid.Column="3" Background="#F38020" Foreground="#140D08"
+                    BorderBrush="#F38020" FontWeight="SemiBold" Padding="24,9" Cursor="Hand"/>
+        </Grid>
+    </Grid>
+</Window>
+'@
+
 [string]$xamlText = [System.IO.File]::ReadAllText($XamlPath, [System.Text.Encoding]::UTF8)
 $xmlReader = [System.Xml.XmlReader]::Create((New-Object System.IO.StringReader($xamlText)))
 $Window    = [Windows.Markup.XamlReader]::Load($xmlReader)
@@ -87,6 +197,172 @@ $Script:State = @{
     ActiveTab     = "home"
 }
 $Script:T = $I18nAll.($Script:State.Language)
+
+function new_pick_node([string]$caminho, [string]$rotulo) {
+    $no = New-Object System.Windows.Controls.TreeViewItem
+    $no.Header = $rotulo
+    $no.Tag    = $caminho
+    [void]$no.Items.Add((New-Object System.Windows.Controls.TreeViewItem))
+    return $no
+}
+
+function load_pick_list([string]$pasta) {
+    $Script:pick_current = $pasta
+    $itens = New-Object System.Collections.Generic.List[object]
+    try {
+        foreach ($d in (Get-ChildItem -LiteralPath $pasta -Directory -ErrorAction Stop | Sort-Object Name)) {
+            $itens.Add([pscustomobject]@{ Glyph = $GLYPH_PICK_FOLDER; Name = $d.Name; Path = $d.FullName; IsDir = $true })
+        }
+        if ($Script:picker_mode -eq "file") {
+            foreach ($f in (Get-ChildItem -LiteralPath $pasta -File -ErrorAction Stop | Sort-Object Name)) {
+                if ($Script:picker_ext -contains $f.Extension.ToLower()) {
+                    $itens.Add([pscustomobject]@{ Glyph = $GLYPH_PICK_FILE; Name = $f.Name; Path = $f.FullName; IsDir = $false })
+                }
+            }
+        }
+    } catch {}
+    $Script:pick_ui.List.ItemsSource = $itens
+    $Script:pick_ui.Path.Text = $pasta
+}
+
+function show_cf_picker {
+    param(
+        [ValidateSet("folder", "file")][string]$mode = "folder",
+        [string[]]$extensions = @(),
+        [string]$title = "",
+        [string]$start_dir = ""
+    )
+    $Script:picker_mode     = $mode
+    $Script:picker_ext      = @($extensions | ForEach-Object { $_.ToLower() })
+    $Script:picker_selected = $null
+    $Script:pick_ui         = @{}
+
+    $Script:pick_ui.Win = [Windows.Markup.XamlReader]::Load(
+        [System.Xml.XmlReader]::Create((New-Object System.IO.StringReader($PICKER_XAML)))
+    )
+    $win = $Script:pick_ui.Win
+    $Script:pick_ui.Tree    = $win.FindName("PickTree")
+    $Script:pick_ui.List    = $win.FindName("PickList")
+    $Script:pick_ui.Path    = $win.FindName("PickPath")
+    $Script:pick_ui.LblPath = $win.FindName("PickLblPath")
+    $Script:pick_ui.NewBtn  = $win.FindName("PickNewBtn")
+    $Script:pick_ui.OkBtn   = $win.FindName("PickOkBtn")
+    $Script:pick_ui.Cancel  = $win.FindName("PickCancelBtn")
+
+    $t = $Script:T
+    $win.Owner = $Window
+    $win.Title = $title
+    $Script:pick_ui.LblPath.Text   = $t.picker_path
+    $Script:pick_ui.OkBtn.Content  = $t.picker_ok
+    $Script:pick_ui.Cancel.Content = $t.picker_cancel
+    if ($mode -eq "folder") {
+        $Script:pick_ui.NewBtn.Content = $t.picker_new
+    } else {
+        $Script:pick_ui.NewBtn.Visibility = "Collapsed"
+    }
+
+    $tree = $Script:pick_ui.Tree
+    $raizes = New-Object System.Collections.Generic.List[object]
+    foreach ($p in @([Environment]::GetFolderPath("Desktop"), [Environment]::GetFolderPath("MyDocuments"), (Join-Path $env:USERPROFILE "Downloads"))) {
+        if (Test-Path -LiteralPath $p -PathType Container) {
+            $raizes.Add(@{ Path = $p; Label = (Split-Path $p -Leaf) })
+        }
+    }
+    foreach ($drv in [System.IO.DriveInfo]::GetDrives()) {
+        if ($drv.IsReady) {
+            $raizes.Add(@{ Path = $drv.RootDirectory.FullName; Label = "$($drv.Name) $($drv.VolumeLabel)".Trim() })
+        }
+    }
+    foreach ($r in $raizes) { [void]$tree.Items.Add((new_pick_node $r.Path $r.Label)) }
+
+    $tree.AddHandler([System.Windows.Controls.TreeViewItem]::ExpandedEvent, [System.Windows.RoutedEventHandler]({
+        param($s, $e)
+        $no = $e.OriginalSource
+        if ($no -isnot [System.Windows.Controls.TreeViewItem]) { return }
+        if ($no.Items.Count -eq 1 -and $null -eq $no.Items[0].Tag) {
+            $no.Items.Clear()
+            try {
+                foreach ($d in (Get-ChildItem -LiteralPath ([string]$no.Tag) -Directory -ErrorAction Stop | Sort-Object Name)) {
+                    [void]$no.Items.Add((new_pick_node $d.FullName $d.Name))
+                }
+            } catch {}
+        }
+    }))
+    $tree.Add_SelectedItemChanged({
+        param($s, $e)
+        $no = $e.NewValue
+        if ($no -is [System.Windows.Controls.TreeViewItem] -and $null -ne $no.Tag) {
+            load_pick_list ([string]$no.Tag)
+        }
+    })
+
+    $Script:pick_accept = {
+        $caminho = $Script:pick_ui.Path.Text.Trim().Trim('"')
+        if ($Script:picker_mode -eq "folder") {
+            if (Test-Path -LiteralPath $caminho -PathType Container) {
+                $Script:picker_selected = $caminho
+                $Script:pick_ui.Win.Close()
+            }
+        } elseif ((Test-Path -LiteralPath $caminho -PathType Leaf) -and ($Script:picker_ext -contains [IO.Path]::GetExtension($caminho).ToLower())) {
+            $Script:picker_selected = $caminho
+            $Script:pick_ui.Win.Close()
+        }
+    }
+
+    $Script:pick_ui.List.Add_SelectionChanged({
+        $sel = $Script:pick_ui.List.SelectedItem
+        if ($null -eq $sel) { return }
+        if ($Script:picker_mode -eq "folder") {
+            if ($sel.IsDir) { $Script:pick_ui.Path.Text = $sel.Path }
+        } elseif (-not $sel.IsDir) {
+            $Script:pick_ui.Path.Text = $sel.Path
+        }
+    })
+    $Script:pick_ui.List.Add_MouseDoubleClick({
+        $sel = $Script:pick_ui.List.SelectedItem
+        if ($null -eq $sel) { return }
+        if ($sel.IsDir) { load_pick_list $sel.Path } else { & $Script:pick_accept }
+    })
+
+    $Script:pick_ui.Path.Add_KeyDown({
+        param($s, $e)
+        if ($e.Key -eq [System.Windows.Input.Key]::Return) {
+            $caminho = $s.Text.Trim().Trim('"')
+            if (Test-Path -LiteralPath $caminho -PathType Container) { load_pick_list $caminho }
+            else { & $Script:pick_accept }
+        }
+    })
+    $win.Add_KeyDown({
+        param($s, $e)
+        if ($e.Key -eq [System.Windows.Input.Key]::Escape) { $Script:pick_ui.Win.Close() }
+    })
+
+    $Script:pick_ui.OkBtn.Add_Click({ & $Script:pick_accept })
+    $Script:pick_ui.Cancel.Add_Click({ $Script:pick_ui.Win.Close() })
+    $Script:pick_ui.NewBtn.Add_Click({
+        $base = $Script:pick_current
+        if ([string]::IsNullOrWhiteSpace($base)) { return }
+        $nome = $Script:T.picker_new_name
+        $novo = Join-Path $base $nome
+        $n = 2
+        while (Test-Path -LiteralPath $novo) { $novo = Join-Path $base "$nome ($n)"; $n++ }
+        try {
+            New-Item -ItemType Directory -LiteralPath $novo -ErrorAction Stop | Out-Null
+            load_pick_list $base
+            $Script:pick_ui.List.SelectedItem = @($Script:pick_ui.List.Items | Where-Object { $_.Path -eq $novo })[0]
+        } catch {}
+    })
+
+    $inicio = [Environment]::GetFolderPath("Desktop")
+    if (-not [string]::IsNullOrWhiteSpace($start_dir)) {
+        if (Test-Path -LiteralPath $start_dir -PathType Container) { $inicio = $start_dir }
+        elseif (Test-Path -LiteralPath $start_dir -PathType Leaf) { $inicio = Split-Path -Parent $start_dir }
+    }
+    load_pick_list $inicio
+
+    [void]$win.ShowDialog()
+    return $Script:picker_selected
+}
 
 function Get-Ctrl($name) { return $Window.FindName($name) }
 
@@ -248,7 +524,15 @@ $WorkerNameStatus     = Get-Ctrl "WorkerNameStatus"
 $TxtAboutFolderVal.Text = $RootDir
 
 function Write-Log([string]$text) {
-    $LogBox.AppendText("$text`r`n")
+    $bc = [Windows.Media.BrushConverter]::new()
+    $para = New-Object System.Windows.Documents.Paragraph
+    $run  = New-Object System.Windows.Documents.Run($text)
+    if ($text -match $LOG_SUCCESS_REGEX) {
+        $run.Foreground = $bc.ConvertFromString("#4ADE80")
+        $run.FontWeight = "Bold"
+    }
+    $para.Inlines.Add($run)
+    $LogBox.Document.Blocks.Add($para)
     $LogBox.ScrollToEnd()
 }
 
@@ -570,7 +854,7 @@ function set_deploy_mode([string]$tipo, [string]$modo) {
 function show_log_panel {
     $LogPanel.Visibility = "Visible"
     $LogBox.Visibility = "Visible"
-    $BtnLogMinimize.Content = "▾"
+    $BtnLogMinimize.Content = $GLYPH_LOG_DOWN
 }
 
 $Script:LogQueue   = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
@@ -747,7 +1031,7 @@ $BtnNavWorker.Add_Click({ Set-NavActive "worker" })
 $BtnNavAbout.Add_Click({ Set-NavActive "about" })
 $BtnCardGoPages.Add_Click({ Set-NavActive "pages" })
 $BtnCardGoWorker.Add_Click({ Set-NavActive "worker" })
-$BtnClearLog.Add_Click({ $LogBox.Clear() })
+$BtnClearLog.Add_Click({ $LogBox.Document.Blocks.Clear() })
 
 # Troca de Idioma (Sobre)
 $BtnLangPt.Add_Click({ Set-AppLanguage "pt-BR" $true })
@@ -833,19 +1117,18 @@ $PagesDropZone.Add_Drop({
     }
 })
 $BtnPagesPickFolder.Add_Click({
-    $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
-    if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
-        $Script:State.PagesTarget = $dlg.SelectedPath
-        $PagesSelectedPath.Text = $dlg.SelectedPath
+    $sel = show_cf_picker -mode folder -title ($Script:T.btn_pick_folder -replace '^[^\p{L}]+', '') -start_dir $Script:State.PagesTarget
+    if ($sel) {
+        $Script:State.PagesTarget = $sel
+        $PagesSelectedPath.Text = $sel
         update_deploy_ui
     }
 })
 $BtnPagesPickZip.Add_Click({
-    $dlg = New-Object Microsoft.Win32.OpenFileDialog
-    $dlg.Filter = "ZIP (*.zip)|*.zip"
-    if ($dlg.ShowDialog() -eq $true) {
-        $Script:State.PagesTarget = $dlg.FileName
-        $PagesSelectedPath.Text = $dlg.FileName
+    $sel = show_cf_picker -mode file -extensions @(".zip") -title ($Script:T.btn_pick_zip -replace '^[^\p{L}]+', '') -start_dir $Script:State.PagesTarget
+    if ($sel) {
+        $Script:State.PagesTarget = $sel
+        $PagesSelectedPath.Text = $sel
         update_deploy_ui
     }
 })
@@ -904,11 +1187,10 @@ $WorkerDropZone.Add_Drop({
     }
 })
 $BtnWorkerPickFile.Add_Click({
-    $dlg = New-Object Microsoft.Win32.OpenFileDialog
-    $dlg.Filter = "Worker Scripts (*.js;*.ts;*.txt)|*.js;*.ts;*.txt"
-    if ($dlg.ShowDialog() -eq $true) {
-        $Script:State.WorkerTarget = $dlg.FileName
-        $WorkerSelectedPath.Text = $dlg.FileName
+    $sel = show_cf_picker -mode file -extensions @(".js", ".ts", ".txt") -title ($Script:T.btn_pick_file -replace '^[^\p{L}]+', '') -start_dir $Script:State.WorkerTarget
+    if ($sel) {
+        $Script:State.WorkerTarget = $sel
+        $WorkerSelectedPath.Text = $sel
         update_deploy_ui
     }
 })
@@ -956,10 +1238,10 @@ $WorkerScriptCombo.Add_SelectionChanged({ update_deploy_ui })
 $BtnLogMinimize.Add_Click({
     if ($LogBox.Visibility -eq "Visible") {
         $LogBox.Visibility = "Collapsed"
-        $BtnLogMinimize.Content = "▴"
+        $BtnLogMinimize.Content = $GLYPH_LOG_UP
     } else {
         $LogBox.Visibility = "Visible"
-        $BtnLogMinimize.Content = "▾"
+        $BtnLogMinimize.Content = $GLYPH_LOG_DOWN
     }
 })
 $BtnLogClose.Add_Click({
